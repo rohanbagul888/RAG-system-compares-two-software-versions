@@ -1,0 +1,359 @@
+[
+  {
+    "query": "What will actually break for our app if we upgrade now?",
+    "baseline_answer": "Baseline summary for AsterixAPI 3.8 -> 4.0\n\nPotential changes:\n- Pydantic v1 compatibility removed: AsterixAPI 4.0 requires Pydantic v2. Imports from pydantic.v1 are not supported....\n- Request ID header normalization: Header normalization for X-Request-Id changed to lowercase output in middleware logs....\n- Auth middleware signature changed: In 4.0, AuthMiddleware now requires async callable verify(request, scopes) and no longer supports sync verify(token). Legacy sync adapters w...\n- Deprecated metrics endpoint removed: /internal/metrics endpoint removed. Use /observability/metrics with token auth....\n\nNote: baseline does not filter by your stack usage.",
+    "enhanced_answer": "Upgrade risk review for AsterixAPI 3.8 -> 4.0\n\nDo you care?\n- [CRITICAL] BackgroundTask worker crashes after 4.0 rollout: Direct overlap with your stack: BackgroundTask, StarLite, background_jobs. Relevance=0.59.\n  Fix now: Replace dict-based task context with TaskContext dataclass and update custom job wrappers.\n- [HIGH] Auth middleware signature changed: Direct overlap with your stack: AuthMiddleware, StarLite, auth. Relevance=0.59.\n  Fix now: Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature.\n- [MEDIUM] Deprecated metrics endpoint removed: Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).\n  Fix now: Update scraping target to /observability/metrics and configure auth token.\n- [MEDIUM] Router include_router now enforces explicit prefixes: Direct overlap with your stack: Router.include_router, StarLite, routing. Relevance=0.59.\n  Fix now: Add unique prefixes to each child router and run route conflict tests in CI.\n\nWhat should you fix first?\n- Replace dict-based task context with TaskContext dataclass and update custom job wrappers.\n- Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature.\n\nEvidence:\n- Pydantic v1 compatibility removed (release_notes) - https://example.com/asterixapi/4.0/release-notes#pydantic\n- Auth middleware signature changed (release_notes) - https://example.com/asterixapi/4.0/release-notes#auth\n- BackgroundTask worker crashes after 4.0 rollout (issue_post) - https://community.example.com/asterixapi/issues/9981\n- Router include_router now enforces explicit prefixes (migration_guide) - https://example.com/asterixapi/4.0/migration#routing\n- Nginx users seeing 307 loops after upgrade (forum_post) - https://community.example.com/asterixapi/discussions/744",
+    "top_enhanced_docs": [
+      {
+        "id": "RN-400-011",
+        "title": "Pydantic v1 compatibility removed",
+        "score": 0.9095,
+        "source_type": "release_notes",
+        "breakdown": {
+          "hybrid": 1.0,
+          "version": 1.0,
+          "source": 0.85,
+          "profile": 0.32
+        }
+      },
+      {
+        "id": "RN-400-001",
+        "title": "Auth middleware signature changed",
+        "score": 0.8901,
+        "source_type": "release_notes",
+        "breakdown": {
+          "hybrid": 0.9156,
+          "version": 1.0,
+          "source": 0.85,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "IP-400-022",
+        "title": "BackgroundTask worker crashes after 4.0 rollout",
+        "score": 0.8843,
+        "source_type": "issue_post",
+        "breakdown": {
+          "hybrid": 0.8915,
+          "version": 1.0,
+          "source": 0.9,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "MG-400-014",
+        "title": "Router include_router now enforces explicit prefixes",
+        "score": 0.789,
+        "source_type": "migration_guide",
+        "breakdown": {
+          "hybrid": 0.691,
+          "version": 1.0,
+          "source": 1.0,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "FP-400-007",
+        "title": "Nginx users seeing 307 loops after upgrade",
+        "score": 0.7568,
+        "source_type": "forum_post",
+        "breakdown": {
+          "hybrid": 0.7987,
+          "version": 1.0,
+          "source": 0.75,
+          "profile": 0.05
+        }
+      }
+    ],
+    "impact_summary": [
+      {
+        "doc_id": "IP-400-022",
+        "title": "BackgroundTask worker crashes after 4.0 rollout",
+        "severity": "critical",
+        "why_you_care": "Direct overlap with your stack: BackgroundTask, StarLite, background_jobs. Relevance=0.59.",
+        "fixes": [
+          "Replace dict-based task context with TaskContext dataclass and update custom job wrappers."
+        ],
+        "url": "https://community.example.com/asterixapi/issues/9981"
+      },
+      {
+        "doc_id": "RN-400-001",
+        "title": "Auth middleware signature changed",
+        "severity": "high",
+        "why_you_care": "Direct overlap with your stack: AuthMiddleware, StarLite, auth. Relevance=0.59.",
+        "fixes": [
+          "Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature."
+        ],
+        "url": "https://example.com/asterixapi/4.0/release-notes#auth"
+      },
+      {
+        "doc_id": "RN-400-040",
+        "title": "Deprecated metrics endpoint removed",
+        "severity": "medium",
+        "why_you_care": "Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).",
+        "fixes": [
+          "Update scraping target to /observability/metrics and configure auth token."
+        ],
+        "url": "https://example.com/asterixapi/4.0/release-notes#metrics"
+      },
+      {
+        "doc_id": "MG-400-014",
+        "title": "Router include_router now enforces explicit prefixes",
+        "severity": "medium",
+        "why_you_care": "Direct overlap with your stack: Router.include_router, StarLite, routing. Relevance=0.59.",
+        "fixes": [
+          "Add unique prefixes to each child router and run route conflict tests in CI."
+        ],
+        "url": "https://example.com/asterixapi/4.0/migration#routing"
+      },
+      {
+        "doc_id": "MG-400-030",
+        "title": "Default JSON serialization changed for datetimes",
+        "severity": "low",
+        "why_you_care": "Direct overlap with your stack: Pydantic. Relevance=0.32.",
+        "fixes": [
+          "Pin serialization mode or update client parsers to timezone-aware datetime format."
+        ],
+        "url": "https://example.com/asterixapi/4.0/migration#serialization"
+      }
+    ]
+  },
+  {
+    "query": "Do we need code changes for auth and background jobs?",
+    "baseline_answer": "Baseline summary for AsterixAPI 3.8 -> 4.0\n\nPotential changes:\n- Auth middleware signature changed: In 4.0, AuthMiddleware now requires async callable verify(request, scopes) and no longer supports sync verify(token). Legacy sync adapters w...\n- Pydantic v1 compatibility removed: AsterixAPI 4.0 requires Pydantic v2. Imports from pydantic.v1 are not supported....\n- Request ID header normalization: Header normalization for X-Request-Id changed to lowercase output in middleware logs....\n- Deprecated metrics endpoint removed: /internal/metrics endpoint removed. Use /observability/metrics with token auth....\n\nNote: baseline does not filter by your stack usage.",
+    "enhanced_answer": "Upgrade risk review for AsterixAPI 3.8 -> 4.0\n\nDo you care?\n- [CRITICAL] BackgroundTask worker crashes after 4.0 rollout: Direct overlap with your stack: BackgroundTask, StarLite, background_jobs. Relevance=0.59.\n  Fix now: Replace dict-based task context with TaskContext dataclass and update custom job wrappers.\n- [HIGH] Auth middleware signature changed: Direct overlap with your stack: AuthMiddleware, StarLite, auth. Relevance=0.59.\n  Fix now: Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature.\n- [MEDIUM] Deprecated metrics endpoint removed: Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).\n  Fix now: Update scraping target to /observability/metrics and configure auth token.\n- [MEDIUM] Router include_router now enforces explicit prefixes: Direct overlap with your stack: Router.include_router, StarLite, routing. Relevance=0.59.\n  Fix now: Add unique prefixes to each child router and run route conflict tests in CI.\n\nWhat should you fix first?\n- Replace dict-based task context with TaskContext dataclass and update custom job wrappers.\n- Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature.\n\nEvidence:\n- Auth middleware signature changed (release_notes) - https://example.com/asterixapi/4.0/release-notes#auth\n- BackgroundTask worker crashes after 4.0 rollout (issue_post) - https://community.example.com/asterixapi/issues/9981\n- Pydantic v1 compatibility removed (release_notes) - https://example.com/asterixapi/4.0/release-notes#pydantic\n- Token refresh fails with custom OAuth providers (issue_post) - https://community.example.com/asterixapi/issues/10040\n- Router include_router now enforces explicit prefixes (migration_guide) - https://example.com/asterixapi/4.0/migration#routing",
+    "top_enhanced_docs": [
+      {
+        "id": "RN-400-001",
+        "title": "Auth middleware signature changed",
+        "score": 0.9365,
+        "source_type": "release_notes",
+        "breakdown": {
+          "hybrid": 1.0,
+          "version": 1.0,
+          "source": 0.85,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "IP-400-022",
+        "title": "BackgroundTask worker crashes after 4.0 rollout",
+        "score": 0.844,
+        "source_type": "issue_post",
+        "breakdown": {
+          "hybrid": 0.8181,
+          "version": 1.0,
+          "source": 0.9,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "RN-400-011",
+        "title": "Pydantic v1 compatibility removed",
+        "score": 0.7676,
+        "source_type": "release_notes",
+        "breakdown": {
+          "hybrid": 0.7421,
+          "version": 1.0,
+          "source": 0.85,
+          "profile": 0.32
+        }
+      },
+      {
+        "id": "IP-400-055",
+        "title": "Token refresh fails with custom OAuth providers",
+        "score": 0.7646,
+        "source_type": "issue_post",
+        "breakdown": {
+          "hybrid": 0.7011,
+          "version": 1.0,
+          "source": 0.9,
+          "profile": 0.44
+        }
+      },
+      {
+        "id": "MG-400-014",
+        "title": "Router include_router now enforces explicit prefixes",
+        "score": 0.6407,
+        "source_type": "migration_guide",
+        "breakdown": {
+          "hybrid": 0.4213,
+          "version": 1.0,
+          "source": 1.0,
+          "profile": 0.59
+        }
+      }
+    ],
+    "impact_summary": [
+      {
+        "doc_id": "IP-400-022",
+        "title": "BackgroundTask worker crashes after 4.0 rollout",
+        "severity": "critical",
+        "why_you_care": "Direct overlap with your stack: BackgroundTask, StarLite, background_jobs. Relevance=0.59.",
+        "fixes": [
+          "Replace dict-based task context with TaskContext dataclass and update custom job wrappers."
+        ],
+        "url": "https://community.example.com/asterixapi/issues/9981"
+      },
+      {
+        "doc_id": "RN-400-001",
+        "title": "Auth middleware signature changed",
+        "severity": "high",
+        "why_you_care": "Direct overlap with your stack: AuthMiddleware, StarLite, auth. Relevance=0.59.",
+        "fixes": [
+          "Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature."
+        ],
+        "url": "https://example.com/asterixapi/4.0/release-notes#auth"
+      },
+      {
+        "doc_id": "RN-400-040",
+        "title": "Deprecated metrics endpoint removed",
+        "severity": "medium",
+        "why_you_care": "Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).",
+        "fixes": [
+          "Update scraping target to /observability/metrics and configure auth token."
+        ],
+        "url": "https://example.com/asterixapi/4.0/release-notes#metrics"
+      },
+      {
+        "doc_id": "MG-400-014",
+        "title": "Router include_router now enforces explicit prefixes",
+        "severity": "medium",
+        "why_you_care": "Direct overlap with your stack: Router.include_router, StarLite, routing. Relevance=0.59.",
+        "fixes": [
+          "Add unique prefixes to each child router and run route conflict tests in CI."
+        ],
+        "url": "https://example.com/asterixapi/4.0/migration#routing"
+      },
+      {
+        "doc_id": "MG-400-030",
+        "title": "Default JSON serialization changed for datetimes",
+        "severity": "low",
+        "why_you_care": "Direct overlap with your stack: Pydantic. Relevance=0.32.",
+        "fixes": [
+          "Pin serialization mode or update client parsers to timezone-aware datetime format."
+        ],
+        "url": "https://example.com/asterixapi/4.0/migration#serialization"
+      }
+    ]
+  },
+  {
+    "query": "Any incidents from real users after upgrading to 4.0?",
+    "baseline_answer": "Baseline summary for AsterixAPI 3.8 -> 4.0\n\nPotential changes:\n- Pydantic v1 compatibility removed: AsterixAPI 4.0 requires Pydantic v2. Imports from pydantic.v1 are not supported....\n- Auth middleware signature changed: In 4.0, AuthMiddleware now requires async callable verify(request, scopes) and no longer supports sync verify(token). Legacy sync adapters w...\n- Request ID header normalization: Header normalization for X-Request-Id changed to lowercase output in middleware logs....\n- Deprecated metrics endpoint removed: /internal/metrics endpoint removed. Use /observability/metrics with token auth....\n\nNote: baseline does not filter by your stack usage.",
+    "enhanced_answer": "Upgrade risk review for AsterixAPI 3.8 -> 4.0\n\nDo you care?\n- [CRITICAL] BackgroundTask worker crashes after 4.0 rollout: Direct overlap with your stack: BackgroundTask, StarLite, background_jobs. Relevance=0.59.\n  Fix now: Replace dict-based task context with TaskContext dataclass and update custom job wrappers.\n- [HIGH] Auth middleware signature changed: Direct overlap with your stack: AuthMiddleware, StarLite, auth. Relevance=0.59.\n  Fix now: Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature.\n- [MEDIUM] Why 4.0 startup is stricter about env vars: Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).\n  Fix now: Add missing runtime env vars and ship startup validation in pre-deploy checks.\n- [MEDIUM] Deprecated metrics endpoint removed: Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).\n  Fix now: Update scraping target to /observability/metrics and configure auth token.\n\nWhat should you fix first?\n- Replace dict-based task context with TaskContext dataclass and update custom job wrappers.\n- Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature.\n\nEvidence:\n- Pydantic v1 compatibility removed (release_notes) - https://example.com/asterixapi/4.0/release-notes#pydantic\n- BackgroundTask worker crashes after 4.0 rollout (issue_post) - https://community.example.com/asterixapi/issues/9981\n- Nginx users seeing 307 loops after upgrade (forum_post) - https://community.example.com/asterixapi/discussions/744\n- Auth middleware signature changed (release_notes) - https://example.com/asterixapi/4.0/release-notes#auth\n- Router include_router now enforces explicit prefixes (migration_guide) - https://example.com/asterixapi/4.0/migration#routing",
+    "top_enhanced_docs": [
+      {
+        "id": "RN-400-011",
+        "title": "Pydantic v1 compatibility removed",
+        "score": 0.9095,
+        "source_type": "release_notes",
+        "breakdown": {
+          "hybrid": 1.0,
+          "version": 1.0,
+          "source": 0.85,
+          "profile": 0.32
+        }
+      },
+      {
+        "id": "IP-400-022",
+        "title": "BackgroundTask worker crashes after 4.0 rollout",
+        "score": 0.8667,
+        "source_type": "issue_post",
+        "breakdown": {
+          "hybrid": 0.8594,
+          "version": 1.0,
+          "source": 0.9,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "FP-400-007",
+        "title": "Nginx users seeing 307 loops after upgrade",
+        "score": 0.766,
+        "source_type": "forum_post",
+        "breakdown": {
+          "hybrid": 0.8154,
+          "version": 1.0,
+          "source": 0.75,
+          "profile": 0.05
+        }
+      },
+      {
+        "id": "RN-400-001",
+        "title": "Auth middleware signature changed",
+        "score": 0.7496,
+        "source_type": "release_notes",
+        "breakdown": {
+          "hybrid": 0.6601,
+          "version": 1.0,
+          "source": 0.85,
+          "profile": 0.59
+        }
+      },
+      {
+        "id": "MG-400-014",
+        "title": "Router include_router now enforces explicit prefixes",
+        "score": 0.6409,
+        "source_type": "migration_guide",
+        "breakdown": {
+          "hybrid": 0.4217,
+          "version": 1.0,
+          "source": 1.0,
+          "profile": 0.59
+        }
+      }
+    ],
+    "impact_summary": [
+      {
+        "doc_id": "IP-400-022",
+        "title": "BackgroundTask worker crashes after 4.0 rollout",
+        "severity": "critical",
+        "why_you_care": "Direct overlap with your stack: BackgroundTask, StarLite, background_jobs. Relevance=0.59.",
+        "fixes": [
+          "Replace dict-based task context with TaskContext dataclass and update custom job wrappers."
+        ],
+        "url": "https://community.example.com/asterixapi/issues/9981"
+      },
+      {
+        "doc_id": "RN-400-001",
+        "title": "Auth middleware signature changed",
+        "severity": "high",
+        "why_you_care": "Direct overlap with your stack: AuthMiddleware, StarLite, auth. Relevance=0.59.",
+        "fixes": [
+          "Update AuthMiddleware verification callback to async verify(request, scopes) and remove token-only signature."
+        ],
+        "url": "https://example.com/asterixapi/4.0/release-notes#auth"
+      },
+      {
+        "doc_id": "BLOG-400-003",
+        "title": "Why 4.0 startup is stricter about env vars",
+        "severity": "medium",
+        "why_you_care": "Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).",
+        "fixes": [
+          "Add missing runtime env vars and ship startup validation in pre-deploy checks."
+        ],
+        "url": "https://engineering.example.org/asterixapi-4-upgrade-postmortem"
+      },
+      {
+        "doc_id": "RN-400-040",
+        "title": "Deprecated metrics endpoint removed",
+        "severity": "medium",
+        "why_you_care": "Potential indirect impact based on version/source evidence, but low direct overlap with declared usage (relevance=0.05).",
+        "fixes": [
+          "Update scraping target to /observability/metrics and configure auth token."
+        ],
+        "url": "https://example.com/asterixapi/4.0/release-notes#metrics"
+      },
+      {
+        "doc_id": "MG-400-014",
+        "title": "Router include_router now enforces explicit prefixes",
+        "severity": "medium",
+        "why_you_care": "Direct overlap with your stack: Router.include_router, StarLite, routing. Relevance=0.59.",
+        "fixes": [
+          "Add unique prefixes to each child router and run route conflict tests in CI."
+        ],
+        "url": "https://example.com/asterixapi/4.0/migration#routing"
+      }
+    ]
+  }
+]
